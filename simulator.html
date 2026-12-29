@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLC Logic Simulator | PLC NEXUS</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .sim-tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        .sim-tab {
+            padding: 12px 24px;
+            background: rgba(16, 28, 52, 0.85);
+            color: #cbd5e1;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .sim-tab:hover {
+            border-color: #00d4ff;
+            color: white;
+        }
+        .sim-tab.active {
+            background: linear-gradient(135deg, #00d4ff 0%, #6366f1 100%);
+            color: #060b16;
+            border-color: transparent;
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.25);
+        }
+        .ladder-svg-wrap {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 3px solid #991b1b;
+            padding: 16px 10px;
+            overflow-x: auto;
+        }
+        .ladder-svg {
+            width: 100%;
+            min-width: 520px;
+            height: auto;
+            display: block;
+            font-family: 'Inter', Arial, sans-serif;
+        }
+        .lad-label {
+            font-size: 14px;
+            font-weight: 700;
+            fill: #0f172a;
+            text-anchor: middle;
+        }
+        .lad-sub {
+            font-size: 12px;
+            font-weight: 600;
+            fill: #334155;
+            text-anchor: middle;
+        }
+        .lad-rail {
+            stroke: #000000;
+            stroke-width: 5;
+        }
+        .lad-wire {
+            stroke: #000000;
+            stroke-width: 2.5;
+            fill: none;
+        }
+        .lad-symbol {
+            stroke: #000000;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+        }
+        .lad-highlight {
+            fill: #22c55e;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .lad-highlight.active {
+            opacity: 0.5;
+        }
+        .lad-box {
+            fill: #f8fafc;
+            stroke: #0f172a;
+            stroke-width: 2.5;
+            transition: fill 0.2s ease, stroke 0.2s ease;
+        }
+        .lad-box.active {
+            fill: #bbf7d0;
+            stroke: #16a34a;
+        }
+        .sim-sensor {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+        .sim-status strong.alarm {
+            color: #f59e0b;
+        }
+        .sim-status strong.count {
+            color: #00d4ff;
+        }
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">PLC <span>NEXUS</span></div>
+            <ul>
+                <li><a href="index.html#home">Home</a></li>
+                <li><a href="index.html#about">About</a></li>
+                <li><a href="index.html#projects">Projects</a></li>
+                <li><a href="index.html#tutorials">Tutorials</a></li>
+                <li><a href="index.html#quiz">PLC Quiz</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="simulator-page">
+        <div class="simulator-heading">
+            <h1>PLC Logic Simulator</h1>
+            <p>Interactive Ladder Logic Practice – Select a Logic Below</p>
+        </div>
+
+        <!-- Logic Selector Tabs -->
+        <div class="sim-tabs">
+            <button type="button" class="sim-tab active" data-target="sim-motor">1. Start / Stop Motor</button>
+            <button type="button" class="sim-tab" data-target="sim-bottle">2. Bottle Counting System</button>
+            <button type="button" class="sim-tab" data-target="sim-ton">3. Timer Logic (TON – 5s Delay)</button>
+            <button type="button" class="sim-tab" data-target="sim-fwdrev">4. Forward / Reverse Motor</button>
+            <button type="button" class="sim-tab" data-target="sim-stardelta">5. Star-Delta Starter</button>
+            <button type="button" class="sim-tab" data-target="sim-door">6. Automatic Door Control</button>
+        </div>
+
+        <!-- =================================
+             SIMULATOR 1: START / STOP MOTOR
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-motor">
+            <section class="sim-card">
+                <h2>Virtual Control Panel</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>Input X0 – START</small><strong id="start-input">OFF</strong></div>
+                    <div class="sim-status"><small>Input X1 – STOP Healthy</small><strong id="stop-input" class="on">ON</strong></div>
+                    <div class="sim-status"><small>Output Y0 – MOTOR</small><strong id="motor-output">OFF</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="start-btn">START</button>
+                    <button type="button" class="sim-button sim-stop" id="stop-btn">STOP</button>
+                    <button type="button" class="sim-button sim-reset" id="reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="sim-message" aria-live="polite">System ready. Press START to energize the motor output.</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – Rung 1</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="250" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="250" class="lad-rail" />
+
+                        <line x1="35" y1="105" x2="125" y2="105" class="lad-wire" />
+                        <line x1="165" y1="105" x2="295" y2="105" class="lad-wire" />
+                        <line x1="335" y1="105" x2="490" y2="105" class="lad-wire" />
+                        <line x1="535" y1="105" x2="605" y2="105" class="lad-wire" />
+
+                        <polyline points="75,105 75,215 125,215" class="lad-wire" />
+                        <polyline points="165,215 215,215 215,105" class="lad-wire" />
+
+                        <rect id="start-hl" x="108" y="91" width="74" height="28" rx="3" class="lad-highlight" />
+                        <rect id="hold-hl" x="108" y="201" width="74" height="28" rx="3" class="lad-highlight" />
+                        <rect id="stop-hl" x="278" y="91" width="74" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="motor-hl" x="475" y="91" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="145" y="45" class="lad-label">Start</text>
+                        <text x="145" y="65" class="lad-label">X0</text>
+                        <line x1="125" y1="82" x2="125" y2="128" class="lad-symbol" />
+                        <line x1="165" y1="82" x2="165" y2="128" class="lad-symbol" />
+
+                        <text x="145" y="155" class="lad-label">Motor (M0)</text>
+                        <text x="145" y="175" class="lad-label">Y0</text>
+                        <line x1="125" y1="192" x2="125" y2="238" class="lad-symbol" />
+                        <line x1="165" y1="192" x2="165" y2="238" class="lad-symbol" />
+
+                        <text x="315" y="45" class="lad-label">Stop</text>
+                        <text x="315" y="65" class="lad-label">X1</text>
+                        <line x1="295" y1="82" x2="295" y2="128" class="lad-symbol" />
+                        <line x1="335" y1="82" x2="335" y2="128" class="lad-symbol" />
+                        <line x1="303" y1="130" x2="327" y2="80" class="lad-symbol" />
+
+                        <text x="512" y="45" class="lad-label">Motor</text>
+                        <text x="512" y="65" class="lad-label">Y0</text>
+                        <path d="M 498 83 A 26 26 0 0 0 498 127" class="lad-symbol" />
+                        <path d="M 526 83 A 26 26 0 0 1 526 127" class="lad-symbol" />
+                    </svg>
+                </div>
+
+                <p class="sim-legend">Green highlight = contact TRUE / coil energized. Clear = OFF state. Niche wala Y0 (M0) holding contact Start button chhodne ke baad bhi motor ko ON rakhta hai.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>Pressing START (X0) makes the start condition true.</li>
+                    <li>STOP (X1) is represented as a normally closed permissive contact. It remains healthy (green) during normal operation.</li>
+                    <li>The motor output Y0 turns ON and the parallel Y0 (M0) holding contact keeps the circuit active after START is released.</li>
+                    <li>Pressing STOP breaks the holding condition and turns the motor output OFF.</li>
+                </ol>
+                <div class="sim-note"><strong>Learning note:</strong> This is a simplified browser simulation of a standard seal-in circuit. It is not connected to a physical PLC, motor starter, or safety circuit.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+
+        <!-- =================================
+             SIMULATOR 2: BOTTLE COUNTING SYSTEM
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-bottle" hidden>
+            <section class="sim-card">
+                <h2>Bottle Counting Control Panel</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>Y0 – Conveyor</small><strong id="bc-conveyor">OFF</strong></div>
+                    <div class="sim-status"><small>C0 – Bottle Count</small><strong id="bc-count" class="count">0 / 10</strong></div>
+                    <div class="sim-status"><small>Y1 – Hooter (T0)</small><strong id="bc-hooter">OFF</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="bc-start-btn">START (X0)</button>
+                    <button type="button" class="sim-button sim-sensor" id="bc-sensor-btn">DETECT BOTTLE (X2)</button>
+                    <button type="button" class="sim-button sim-stop" id="bc-stop-btn">STOP (X1)</button>
+                    <button type="button" class="sim-button sim-reset" id="bc-reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="bc-message" aria-live="polite">System ready. Press START (X0) to run the conveyor.</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – Bottle Counting (C0 / T0)</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 430" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="410" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="410" class="lad-rail" />
+
+                        <!-- RUNG 1: START / STOP / C0 NC -> Y0 Conveyor -->
+                        <line x1="35" y1="80" x2="105" y2="80" class="lad-wire" />
+                        <line x1="145" y1="80" x2="235" y2="80" class="lad-wire" />
+                        <line x1="275" y1="80" x2="365" y2="80" class="lad-wire" />
+                        <line x1="405" y1="80" x2="495" y2="80" class="lad-wire" />
+                        <line x1="540" y1="80" x2="605" y2="80" class="lad-wire" />
+                        <polyline points="68,80 68,145 105,145" class="lad-wire" />
+                        <polyline points="145,145 182,145 182,80" class="lad-wire" />
+
+                        <rect id="bc-x0-hl" x="90" y="66" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="bc-hold-hl" x="90" y="131" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="bc-x1-hl" x="220" y="66" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="bc-c0nc-hl" x="350" y="66" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="bc-y0-hl" x="480" y="66" width="74" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="125" y="40" class="lad-label">Start (X0)</text>
+                        <line x1="105" y1="60" x2="105" y2="100" class="lad-symbol" />
+                        <line x1="145" y1="60" x2="145" y2="100" class="lad-symbol" />
+
+                        <text x="125" y="118" class="lad-sub">Hold (Y0)</text>
+                        <line x1="105" y1="127" x2="105" y2="163" class="lad-symbol" />
+                        <line x1="145" y1="127" x2="145" y2="163" class="lad-symbol" />
+
+                        <text x="255" y="40" class="lad-label">Stop (X1)</text>
+                        <line x1="235" y1="60" x2="235" y2="100" class="lad-symbol" />
+                        <line x1="275" y1="60" x2="275" y2="100" class="lad-symbol" />
+                        <line x1="243" y1="102" x2="267" y2="58" class="lad-symbol" />
+
+                        <text x="385" y="40" class="lad-label">C0 (NC)</text>
+                        <line x1="365" y1="60" x2="365" y2="100" class="lad-symbol" />
+                        <line x1="405" y1="60" x2="405" y2="100" class="lad-symbol" />
+                        <line x1="373" y1="102" x2="397" y2="58" class="lad-symbol" />
+
+                        <text x="517" y="40" class="lad-label">Conveyor Y0</text>
+                        <path d="M 503 60 A 22 22 0 0 0 503 100" class="lad-symbol" />
+                        <path d="M 531 60 A 22 22 0 0 1 531 100" class="lad-symbol" />
+
+                        <!-- RUNG 2: X2 Sensor -> C0 Counter K10 -->
+                        <line x1="35" y1="230" x2="155" y2="230" class="lad-wire" />
+                        <line x1="195" y1="230" x2="395" y2="230" class="lad-wire" />
+                        <line x1="560" y1="230" x2="605" y2="230" class="lad-wire" />
+
+                        <rect id="bc-x2-hl" x="140" y="216" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="bc-c0-box" x="395" y="200" width="165" height="60" rx="8" class="lad-box" />
+
+                        <text x="175" y="196" class="lad-label">Bottle Sensor (X2)</text>
+                        <line x1="155" y1="210" x2="155" y2="250" class="lad-symbol" />
+                        <line x1="195" y1="210" x2="195" y2="250" class="lad-symbol" />
+
+                        <text x="477" y="224" class="lad-label">C0  K10</text>
+                        <text id="bc-c0-svg-val" x="477" y="246" class="lad-sub">PV: 0 / 10</text>
+
+                        <!-- RUNG 3: C0 NO & T0 NC -> Y1 Hooter + T0 Timer K30 -->
+                        <line x1="35" y1="340" x2="125" y2="340" class="lad-wire" />
+                        <line x1="165" y1="340" x2="255" y2="340" class="lad-wire" />
+                        <line x1="295" y1="340" x2="420" y2="340" class="lad-wire" />
+                        <line x1="560" y1="340" x2="605" y2="340" class="lad-wire" />
+
+                        <rect id="bc-c0no-hl" x="110" y="326" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="bc-t0nc-hl" x="240" y="326" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="bc-t0-box" x="420" y="310" width="140" height="60" rx="8" class="lad-box" />
+
+                        <text x="145" y="306" class="lad-label">C0 Done</text>
+                        <line x1="125" y1="320" x2="125" y2="360" class="lad-symbol" />
+                        <line x1="165" y1="320" x2="165" y2="360" class="lad-symbol" />
+
+                        <text x="275" y="306" class="lad-label">T0 (NC)</text>
+                        <line x1="255" y1="320" x2="255" y2="360" class="lad-symbol" />
+                        <line x1="295" y1="320" x2="295" y2="360" class="lad-symbol" />
+                        <line x1="263" y1="362" x2="287" y2="318" class="lad-symbol" />
+
+                        <text x="490" y="334" class="lad-label">Y1 / T0 K30</text>
+                        <text id="bc-t0-svg-val" x="490" y="356" class="lad-sub">0.0 s / 3.0 s</text>
+                    </svg>
+                </div>
+
+                <p class="sim-legend">Pehle START (X0) dabao, phir 10 baar DETECT BOTTLE (X2) dabao. 10th bottle par conveyor band hoga aur hooter (Y1) 3 seconds ke liye ON hoga.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>Pressing <strong>START (X0)</strong> starts the conveyor motor (<strong>Y0</strong>) and latches it ON.</li>
+                    <li>Each time a bottle crosses <strong>Sensor (X2)</strong>, counter <strong>C0</strong> increments by 1.</li>
+                    <li>When <strong>C0</strong> reaches preset <strong>K10</strong>, the C0 NC contact opens and stops the conveyor automatically.</li>
+                    <li>At the same time, C0 NO closes to turn ON the <strong>Hooter (Y1)</strong> and start timer <strong>T0 (K30 = 3.0s)</strong>.</li>
+                    <li>After 3 seconds, T0 NC opens to turn OFF the hooter. Press <strong>RESET</strong> to clear C0 and start a new batch.</li>
+                </ol>
+                <div class="sim-note"><strong>Note:</strong> This matches the I/O addresses from your <em>Bottle Counting System</em> project page.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+
+        <!-- =================================
+             SIMULATOR 3: TIMER LOGIC (TON 5s)
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-ton" hidden>
+            <section class="sim-card">
+                <h2>TON Timer Control Panel (5s Delay)</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>M0 – Timer Enable</small><strong id="ton-enable">OFF</strong></div>
+                    <div class="sim-status"><small>T0 – Elapsed (K50)</small><strong id="ton-elapsed" class="count">0.0 s / 5.0 s</strong></div>
+                    <div class="sim-status"><small>Y0 – Motor / Lamp</small><strong id="ton-output">OFF</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="ton-start-btn">START (X0)</button>
+                    <button type="button" class="sim-button sim-stop" id="ton-stop-btn">STOP (X1)</button>
+                    <button type="button" class="sim-button sim-reset" id="ton-reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="ton-message" aria-live="polite">System ready. Press START (X0) to start the 5-second ON-Delay timer (T0).</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – TON Timer (T0 K50)</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="320" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="320" class="lad-rail" />
+
+                        <!-- RUNG 1: X0 / X1 / Hold M0 -> M0 & T0 K50 -->
+                        <line x1="35" y1="85" x2="105" y2="85" class="lad-wire" />
+                        <line x1="145" y1="85" x2="235" y2="85" class="lad-wire" />
+                        <line x1="275" y1="85" x2="400" y2="85" class="lad-wire" />
+                        <line x1="560" y1="85" x2="605" y2="85" class="lad-wire" />
+                        <!-- Hold M0 -->
+                        <polyline points="68,85 68,155 105,155" class="lad-wire" />
+                        <polyline points="145,155 182,155 182,85" class="lad-wire" />
+
+                        <rect id="ton-x0-hl" x="90" y="71" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="ton-hold-hl" x="90" y="141" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="ton-x1-hl" x="220" y="71" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="ton-t0-box" x="400" y="55" width="160" height="60" rx="8" class="lad-box" />
+
+                        <text x="125" y="45" class="lad-label">Start (X0)</text>
+                        <line x1="105" y1="65" x2="105" y2="105" class="lad-symbol" />
+                        <line x1="145" y1="65" x2="145" y2="105" class="lad-symbol" />
+
+                        <text x="125" y="128" class="lad-sub">Hold (M0)</text>
+                        <line x1="105" y1="137" x2="105" y2="173" class="lad-symbol" />
+                        <line x1="145" y1="137" x2="145" y2="173" class="lad-symbol" />
+
+                        <text x="255" y="45" class="lad-label">Stop (X1)</text>
+                        <line x1="235" y1="65" x2="235" y2="105" class="lad-symbol" />
+                        <line x1="275" y1="65" x2="275" y2="105" class="lad-symbol" />
+                        <line x1="243" y1="107" x2="267" y2="63" class="lad-symbol" />
+
+                        <text x="480" y="79" class="lad-label">M0 / T0  K50</text>
+                        <text id="ton-t0-svg-val" x="480" y="101" class="lad-sub">0.0 s / 5.0 s</text>
+
+                        <!-- RUNG 2: T0 Done (NO) -> Y0 Motor / Lamp -->
+                        <line x1="35" y1="250" x2="175" y2="250" class="lad-wire" />
+                        <line x1="215" y1="250" x2="465" y2="250" class="lad-wire" />
+                        <line x1="510" y1="250" x2="605" y2="250" class="lad-wire" />
+
+                        <rect id="ton-t0no-hl" x="160" y="236" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="ton-y0-hl" x="450" y="236" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="195" y="216" class="lad-label">T0 Done (NO)</text>
+                        <line x1="175" y1="230" x2="175" y2="270" class="lad-symbol" />
+                        <line x1="215" y1="230" x2="215" y2="270" class="lad-symbol" />
+
+                        <text x="487" y="216" class="lad-label">Motor / Lamp (Y0)</text>
+                        <path d="M 473 230 A 22 22 0 0 0 473 270" class="lad-symbol" />
+                        <path d="M 501 230 A 22 22 0 0 1 501 270" class="lad-symbol" />
+                    </svg>
+                </div>
+
+                <p class="sim-legend">START (X0) dabane ke baad 5 seconds wait karo—T0 timer complete hote hi Motor / Lamp (Y0) ON ho jayega.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>Pressing <strong>START (X0)</strong> latches internal relay <strong>M0</strong> and starts the ON-Delay timer <strong>T0 (K50 = 5.0 seconds)</strong>.</li>
+                    <li>During the 5-second delay, <strong>Y0</strong> stays OFF while T0 counts up.</li>
+                    <li>Once T0 reaches <strong>5.0 s</strong>, the T0 NO contact closes and energizes <strong>Motor / Lamp (Y0)</strong>.</li>
+                    <li>Pressing <strong>STOP (X1)</strong> or <strong>RESET</strong> breaks M0, resets T0 to 0.0 s, and turns OFF Y0 immediately.</li>
+                </ol>
+                <div class="sim-note"><strong>Industrial use:</strong> TON timers are commonly used for conveyor startup warning delays, star-delta starters, and sequential machine starts.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+        <!-- =================================
+             SIMULATOR 4: FORWARD / REVERSE MOTOR
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-fwdrev" hidden>
+            <section class="sim-card">
+                <h2>Forward / Reverse Control Panel</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>Y0 – Forward</small><strong id="fr-fwd-out">OFF</strong></div>
+                    <div class="sim-status"><small>Y1 – Reverse</small><strong id="fr-rev-out">OFF</strong></div>
+                    <div class="sim-status"><small>Timers (T0 / T1)</small><strong id="fr-timer-val" class="count">0.0 s / 1.0 s</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="fr-fwd-btn">FORWARD (X0)</button>
+                    <button type="button" class="sim-button sim-sensor" id="fr-rev-btn">REVERSE (X1)</button>
+                    <button type="button" class="sim-button sim-stop" id="fr-stop-btn">STOP (X2)</button>
+                    <button type="button" class="sim-button sim-reset" id="fr-reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="fr-message" aria-live="polite">System ready. Press FORWARD (X0) or REVERSE (X1) to start with a 1-second delay.</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – Forward / Reverse (Interlocked)</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 430" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="410" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="410" class="lad-rail" />
+
+                        <!-- RUNG 1: X0 -> TMR T0 K10 -->
+                        <line x1="35" y1="60" x2="120" y2="60" class="lad-wire" />
+                        <line x1="160" y1="60" x2="420" y2="60" class="lad-wire" />
+                        <line x1="560" y1="60" x2="605" y2="60" class="lad-wire" />
+
+                        <rect id="fr-x0-t0-hl" x="105" y="46" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-t0-box" x="420" y="34" width="140" height="52" rx="8" class="lad-box" />
+
+                        <text x="140" y="35" class="lad-label">X0 (Fwd)</text>
+                        <line x1="120" y1="42" x2="120" y2="78" class="lad-symbol" />
+                        <line x1="160" y1="42" x2="160" y2="78" class="lad-symbol" />
+
+                        <text x="490" y="56" class="lad-label">TMR T0 K10</text>
+                        <text id="fr-t0-svg" x="490" y="75" class="lad-sub">0.0 s / 1.0 s</text>
+
+                        <!-- RUNG 2: T0 / Hold Y0 -> X1 NC -> X2 NC -> Y1 NC -> Y0 -->
+                        <line x1="35" y1="140" x2="95" y2="140" class="lad-wire" />
+                        <line x1="135" y1="140" x2="195" y2="140" class="lad-wire" />
+                        <line x1="235" y1="140" x2="295" y2="140" class="lad-wire" />
+                        <line x1="335" y1="140" x2="395" y2="140" class="lad-wire" />
+                        <line x1="435" y1="140" x2="500" y2="140" class="lad-wire" />
+                        <line x1="545" y1="140" x2="605" y2="140" class="lad-wire" />
+                        <!-- Hold Y0 -->
+                        <polyline points="62,140 62,195 95,195" class="lad-wire" />
+                        <polyline points="135,195 168,195 168,140" class="lad-wire" />
+
+                        <rect id="fr-t0no-hl" x="80" y="126" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-y0hold-hl" x="80" y="181" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-x1nc-hl" x="180" y="126" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-x2nc1-hl" x="280" y="126" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-y1nc-hl" x="380" y="126" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-y0-hl" x="485" y="126" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="115" y="114" class="lad-label">T0</text>
+                        <line x1="95" y1="122" x2="95" y2="158" class="lad-symbol" />
+                        <line x1="135" y1="122" x2="135" y2="158" class="lad-symbol" />
+
+                        <text x="115" y="176" class="lad-sub">Y0</text>
+                        <line x1="95" y1="179" x2="95" y2="211" class="lad-symbol" />
+                        <line x1="135" y1="179" x2="135" y2="211" class="lad-symbol" />
+
+                        <text x="215" y="114" class="lad-label">X1 (NC)</text>
+                        <line x1="195" y1="122" x2="195" y2="158" class="lad-symbol" />
+                        <line x1="235" y1="122" x2="235" y2="158" class="lad-symbol" />
+                        <line x1="203" y1="160" x2="227" y2="120" class="lad-symbol" />
+
+                        <text x="315" y="114" class="lad-label">X2 (Stop)</text>
+                        <line x1="295" y1="122" x2="295" y2="158" class="lad-symbol" />
+                        <line x1="335" y1="122" x2="335" y2="158" class="lad-symbol" />
+                        <line x1="303" y1="160" x2="327" y2="120" class="lad-symbol" />
+
+                        <text x="415" y="114" class="lad-label">Y1 (NC)</text>
+                        <line x1="395" y1="122" x2="395" y2="158" class="lad-symbol" />
+                        <line x1="435" y1="122" x2="435" y2="158" class="lad-symbol" />
+                        <line x1="403" y1="160" x2="427" y2="120" class="lad-symbol" />
+
+                        <text x="522" y="114" class="lad-label">Y0 (Fwd)</text>
+                        <path d="M 508 122 A 20 20 0 0 0 508 158" class="lad-symbol" />
+                        <path d="M 536 122 A 20 20 0 0 1 536 158" class="lad-symbol" />
+
+                        <!-- RUNG 3: X1 -> TMR T1 K10 -->
+                        <line x1="35" y1="255" x2="120" y2="255" class="lad-wire" />
+                        <line x1="160" y1="255" x2="420" y2="255" class="lad-wire" />
+                        <line x1="560" y1="255" x2="605" y2="255" class="lad-wire" />
+
+                        <rect id="fr-x1-t1-hl" x="105" y="241" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-t1-box" x="420" y="229" width="140" height="52" rx="8" class="lad-box" />
+
+                        <text x="140" y="230" class="lad-label">X1 (Rev)</text>
+                        <line x1="120" y1="237" x2="120" y2="273" class="lad-symbol" />
+                        <line x1="160" y1="237" x2="160" y2="273" class="lad-symbol" />
+
+                        <text x="490" y="251" class="lad-label">TMR T1 K10</text>
+                        <text id="fr-t1-svg" x="490" y="270" class="lad-sub">0.0 s / 1.0 s</text>
+
+                        <!-- RUNG 4: T1 / Hold Y1 -> X0 NC -> X2 NC -> Y0 NC -> Y1 -->
+                        <line x1="35" y1="335" x2="95" y2="335" class="lad-wire" />
+                        <line x1="135" y1="335" x2="195" y2="335" class="lad-wire" />
+                        <line x1="235" y1="335" x2="295" y2="335" class="lad-wire" />
+                        <line x1="335" y1="335" x2="395" y2="335" class="lad-wire" />
+                        <line x1="435" y1="335" x2="500" y2="335" class="lad-wire" />
+                        <line x1="545" y1="335" x2="605" y2="335" class="lad-wire" />
+                        <!-- Hold Y1 -->
+                        <polyline points="62,335 62,390 95,390" class="lad-wire" />
+                        <polyline points="135,390 168,390 168,335" class="lad-wire" />
+
+                        <rect id="fr-t1no-hl" x="80" y="321" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-y1hold-hl" x="80" y="376" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="fr-x0nc-hl" x="180" y="321" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-x2nc2-hl" x="280" y="321" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-y0nc-hl" x="380" y="321" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="fr-y1-hl" x="485" y="321" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="115" y="309" class="lad-label">T1</text>
+                        <line x1="95" y1="317" x2="95" y2="353" class="lad-symbol" />
+                        <line x1="135" y1="317" x2="135" y2="353" class="lad-symbol" />
+
+                        <text x="115" y="371" class="lad-sub">Y1</text>
+                        <line x1="95" y1="374" x2="95" y2="406" class="lad-symbol" />
+                        <line x1="135" y1="374" x2="135" y2="406" class="lad-symbol" />
+
+                        <text x="215" y="309" class="lad-label">X0 (NC)</text>
+                        <line x1="195" y1="317" x2="195" y2="353" class="lad-symbol" />
+                        <line x1="235" y1="317" x2="235" y2="353" class="lad-symbol" />
+                        <line x1="203" y1="355" x2="227" y2="315" class="lad-symbol" />
+
+                        <text x="315" y="309" class="lad-label">X2 (Stop)</text>
+                        <line x1="295" y1="317" x2="295" y2="353" class="lad-symbol" />
+                        <line x1="335" y1="317" x2="335" y2="353" class="lad-symbol" />
+                        <line x1="303" y1="355" x2="327" y2="315" class="lad-symbol" />
+
+                        <text x="415" y="309" class="lad-label">Y0 (NC)</text>
+                        <line x1="395" y1="317" x2="395" y2="353" class="lad-symbol" />
+                        <line x1="435" y1="317" x2="435" y2="353" class="lad-symbol" />
+                        <line x1="403" y1="355" x2="427" y2="315" class="lad-symbol" />
+
+                        <text x="522" y="309" class="lad-label">Y1 (Rev)</text>
+                        <path d="M 508 317 A 20 20 0 0 0 508 353" class="lad-symbol" />
+                        <path d="M 536 317 A 20 20 0 0 1 536 353" class="lad-symbol" />
+                    </svg>
+                </div>
+
+                <p class="sim-legend">Dono directions ke beech <strong>1-second timer delay</strong> (T0/T1 K10) aur <strong>interlocking</strong> (Y0/Y1 NC) hai taaki motor safe tarike se direction badle.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>Pressing <strong>FORWARD (X0)</strong> starts timer <strong>T0 (K10 = 1.0 s)</strong>. After 1 second, <strong>Y0 (Forward)</strong> energizes and latches ON.</li>
+                    <li>Pressing <strong>REVERSE (X1)</strong> immediately breaks Y0 (via X1 NC) and starts timer <strong>T1 (K10 = 1.0 s)</strong>. After 1 second, <strong>Y1 (Reverse)</strong> energizes and latches ON.</li>
+                    <li><strong>Interlocking:</strong> Y0 NC and Y1 NC prevent both contactors from turning ON at the same time.</li>
+                    <li>Pressing <strong>STOP (X2)</strong> or <strong>RESET</strong> turns OFF both contactors and resets the timers.</li>
+                </ol>
+                <div class="sim-note"><strong>Safety note:</strong> Real three-phase motor reversing circuits also require mechanical/electrical interlocking between the physical contactors.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+        <!-- =================================
+             SIMULATOR 5: STAR-DELTA STARTER
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-stardelta" hidden>
+            <section class="sim-card">
+                <h2>Star-Delta Starter Control Panel</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>Y0 – Main (KM0)</small><strong id="sd-main-out">OFF</strong></div>
+                    <div class="sim-status"><small>Y1 – Star (KM1)</small><strong id="sd-star-out">OFF</strong></div>
+                    <div class="sim-status"><small>Y2 – Delta (KM2)</small><strong id="sd-delta-out">OFF</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="sd-start-btn">START (X0)</button>
+                    <button type="button" class="sim-button sim-stop" id="sd-stop-btn">STOP (X1)</button>
+                    <button type="button" class="sim-button sim-reset" id="sd-reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="sd-message" aria-live="polite">System ready. Press START (X0) to run in Star mode for 10s, then switch to Delta after a 1s gap.</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – Star-Delta (T0 K100 / T1 K10)</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="460" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="460" class="lad-rail" />
+
+                        <!-- RUNG 1: X0 / Hold Y0 -> X1 NC -> Y0 + TMR T0 K100 -->
+                        <line x1="35" y1="65" x2="100" y2="65" class="lad-wire" />
+                        <line x1="140" y1="65" x2="215" y2="65" class="lad-wire" />
+                        <line x1="255" y1="65" x2="405" y2="65" class="lad-wire" />
+                        <line x1="560" y1="65" x2="605" y2="65" class="lad-wire" />
+                        <polyline points="65,65 65,120 100,120" class="lad-wire" />
+                        <polyline points="140,120 175,120 175,65" class="lad-wire" />
+
+                        <rect id="sd-x0-hl" x="85" y="51" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-y0hold-hl" x="85" y="106" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-x1nc1-hl" x="200" y="51" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-t0-box" x="405" y="39" width="155" height="52" rx="8" class="lad-box" />
+
+                        <text x="120" y="38" class="lad-label">X0 (Start)</text>
+                        <line x1="100" y1="47" x2="100" y2="83" class="lad-symbol" />
+                        <line x1="140" y1="47" x2="140" y2="83" class="lad-symbol" />
+
+                        <text x="120" y="101" class="lad-sub">Y0</text>
+                        <line x1="100" y1="104" x2="100" y2="136" class="lad-symbol" />
+                        <line x1="140" y1="104" x2="140" y2="136" class="lad-symbol" />
+
+                        <text x="235" y="38" class="lad-label">X1 (Stop)</text>
+                        <line x1="215" y1="47" x2="215" y2="83" class="lad-symbol" />
+                        <line x1="255" y1="47" x2="255" y2="83" class="lad-symbol" />
+                        <line x1="223" y1="85" x2="247" y2="45" class="lad-symbol" />
+
+                        <text x="482" y="61" class="lad-label">Y0 / T0 K100</text>
+                        <text id="sd-t0-svg" x="482" y="80" class="lad-sub">0.0 s / 10.0 s</text>
+
+                        <!-- RUNG 2: Y0 -> T0 NC -> Y2 NC -> Y1 (Star) -->
+                        <line x1="35" y1="185" x2="100" y2="185" class="lad-wire" />
+                        <line x1="140" y1="185" x2="215" y2="185" class="lad-wire" />
+                        <line x1="255" y1="185" x2="330" y2="185" class="lad-wire" />
+                        <line x1="370" y1="185" x2="480" y2="185" class="lad-wire" />
+                        <line x1="525" y1="185" x2="605" y2="185" class="lad-wire" />
+
+                        <rect id="sd-y0no-hl" x="85" y="171" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-t0nc-hl" x="200" y="171" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-y2nc-hl" x="315" y="171" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-y1-hl" x="465" y="171" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="120" y="158" class="lad-label">Y0</text>
+                        <line x1="100" y1="167" x2="100" y2="203" class="lad-symbol" />
+                        <line x1="140" y1="167" x2="140" y2="203" class="lad-symbol" />
+
+                        <text x="235" y="158" class="lad-label">T0 (NC)</text>
+                        <line x1="215" y1="167" x2="215" y2="203" class="lad-symbol" />
+                        <line x1="255" y1="167" x2="255" y2="203" class="lad-symbol" />
+                        <line x1="223" y1="205" x2="247" y2="165" class="lad-symbol" />
+
+                        <text x="350" y="158" class="lad-label">Y2 (NC)</text>
+                        <line x1="330" y1="167" x2="330" y2="203" class="lad-symbol" />
+                        <line x1="370" y1="167" x2="370" y2="203" class="lad-symbol" />
+                        <line x1="338" y1="205" x2="362" y2="165" class="lad-symbol" />
+
+                        <text x="502" y="158" class="lad-label">Y1 (Star)</text>
+                        <path d="M 488 167 A 20 20 0 0 0 488 203" class="lad-symbol" />
+                        <path d="M 516 167 A 20 20 0 0 1 516 203" class="lad-symbol" />
+
+                        <!-- RUNG 3: Y1 NC -> T0 NO -> TMR T1 K10 -->
+                        <line x1="35" y1="275" x2="100" y2="275" class="lad-wire" />
+                        <line x1="140" y1="275" x2="215" y2="275" class="lad-wire" />
+                        <line x1="255" y1="275" x2="415" y2="275" class="lad-wire" />
+                        <line x1="560" y1="275" x2="605" y2="275" class="lad-wire" />
+
+                        <rect id="sd-y1nc1-hl" x="85" y="261" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-t0no-hl" x="200" y="261" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-t1-box" x="415" y="249" width="145" height="52" rx="8" class="lad-box" />
+
+                        <text x="120" y="248" class="lad-label">Y1 (NC)</text>
+                        <line x1="100" y1="257" x2="100" y2="293" class="lad-symbol" />
+                        <line x1="140" y1="257" x2="140" y2="293" class="lad-symbol" />
+                        <line x1="108" y1="295" x2="132" y2="255" class="lad-symbol" />
+
+                        <text x="235" y="248" class="lad-label">T0 (NO)</text>
+                        <line x1="215" y1="257" x2="215" y2="293" class="lad-symbol" />
+                        <line x1="255" y1="257" x2="255" y2="293" class="lad-symbol" />
+
+                        <text x="487" y="271" class="lad-label">TMR T1 K10</text>
+                        <text id="sd-t1-svg" x="487" y="290" class="lad-sub">0.0 s / 1.0 s</text>
+
+                        <!-- RUNG 4: T1 / Hold Y2 -> Y1 NC -> X1 NC -> Y2 (Delta) -->
+                        <line x1="35" y1="365" x2="100" y2="365" class="lad-wire" />
+                        <line x1="140" y1="365" x2="215" y2="365" class="lad-wire" />
+                        <line x1="255" y1="365" x2="330" y2="365" class="lad-wire" />
+                        <line x1="370" y1="365" x2="480" y2="365" class="lad-wire" />
+                        <line x1="525" y1="365" x2="605" y2="365" class="lad-wire" />
+                        <polyline points="65,365 65,420 100,420" class="lad-wire" />
+                        <polyline points="140,420 175,420 175,365" class="lad-wire" />
+
+                        <rect id="sd-t1no-hl" x="85" y="351" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-y2hold-hl" x="85" y="406" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="sd-y1nc2-hl" x="200" y="351" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-x1nc2-hl" x="315" y="351" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="sd-y2-hl" x="465" y="351" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="120" y="338" class="lad-label">T1</text>
+                        <line x1="100" y1="347" x2="100" y2="383" class="lad-symbol" />
+                        <line x1="140" y1="347" x2="140" y2="383" class="lad-symbol" />
+
+                        <text x="120" y="401" class="lad-sub">Y2</text>
+                        <line x1="100" y1="404" x2="100" y2="436" class="lad-symbol" />
+                        <line x1="140" y1="404" x2="140" y2="436" class="lad-symbol" />
+
+                        <text x="235" y="338" class="lad-label">Y1 (NC)</text>
+                        <line x1="215" y1="347" x2="215" y2="383" class="lad-symbol" />
+                        <line x1="255" y1="347" x2="255" y2="383" class="lad-symbol" />
+                        <line x1="223" y1="385" x2="247" y2="345" class="lad-symbol" />
+
+                        <text x="350" y="338" class="lad-label">X1 (Stop)</text>
+                        <line x1="330" y1="347" x2="330" y2="383" class="lad-symbol" />
+                        <line x1="370" y1="347" x2="370" y2="383" class="lad-symbol" />
+                        <line x1="338" y1="385" x2="362" y2="345" class="lad-symbol" />
+
+                        <text x="502" y="338" class="lad-label">Y2 (Delta)</text>
+                        <path d="M 488 347 A 20 20 0 0 0 488 383" class="lad-symbol" />
+                        <path d="M 516 347 A 20 20 0 0 1 516 383" class="lad-symbol" />
+                    </svg>
+                </div>
+
+                <p class="sim-legend">Pehle <strong>Y0 + Y1 (Star)</strong> 10s ke liye chalega, phir <strong>1s ka safety gap (T1)</strong> aayega, uske baad <strong>Y0 + Y2 (Delta)</strong> ON hoga.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>Pressing <strong>START (X0)</strong> latches Main Contactor <strong>Y0</strong>, energizes Star Contactor <strong>Y1</strong>, and starts timer <strong>T0 (K100 = 10.0 s)</strong>.</li>
+                    <li>After 10.0 seconds, T0 NC opens to turn OFF <strong>Y1 (Star)</strong>.</li>
+                    <li>With Y1 OFF and T0 done, timer <strong>T1 (K10 = 1.0 s)</strong> runs to provide a safe changeover delay.</li>
+                    <li>After 1.0 second, T1 closes to energize and latch Delta Contactor <strong>Y2</strong>.</li>
+                    <li>Pressing <strong>STOP (X1)</strong> or <strong>RESET</strong> turns OFF all contactors and resets both timers.</li>
+                </ol>
+                <div class="sim-note"><strong>Safety note:</strong> Real Star-Delta panels use mechanical and electrical interlocking between the Star (KM1) and Delta (KM2) contactors.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+        <!-- =================================
+             SIMULATOR 6: AUTOMATIC DOOR CONTROL
+        ================================== -->
+        <div class="simulator-layout sim-panel" id="sim-door" hidden>
+            <section class="sim-card">
+                <h2>Automatic Door Control Panel</h2>
+                <div class="sim-status-row">
+                    <div class="sim-status"><small>Y0 – Opening Motor</small><strong id="dr-open-out">OFF</strong></div>
+                    <div class="sim-status"><small>Y1 – Closing Motor</small><strong id="dr-close-out">OFF</strong></div>
+                    <div class="sim-status"><small>T0 – Hold Open (K70)</small><strong id="dr-timer-val" class="count">0.0 s / 7.0 s</strong></div>
+                </div>
+                <div class="sim-controls">
+                    <button type="button" class="sim-button sim-start" id="dr-sensor-btn">PERSON DETECTED (X0)</button>
+                    <button type="button" class="sim-button sim-sensor" id="dr-x2-btn">OPEN LIMIT (X2)</button>
+                    <button type="button" class="sim-button sim-stop" id="dr-x1-btn">CLOSE LIMIT (X1)</button>
+                    <button type="button" class="sim-button sim-reset" id="dr-reset-btn">RESET</button>
+                </div>
+                <p class="sim-message" id="dr-message" aria-live="polite">Door is CLOSED (X1 ON). Click 'PERSON DETECTED (X0)' to open the door.</p>
+
+                <h2 style="margin-top:28px;">Ladder Logic – Automatic Door (T0 K70)</h2>
+                <div class="ladder-svg-wrap">
+                    <svg class="ladder-svg" viewBox="0 0 640 390" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="35" y1="20" x2="35" y2="370" class="lad-rail" />
+                        <line x1="605" y1="20" x2="605" y2="370" class="lad-rail" />
+
+                        <!-- RUNG 1: X0 / Hold Y0 -> X2 NC -> Y1 NC -> Y0 (Opening Motor) -->
+                        <line x1="35" y1="65" x2="100" y2="65" class="lad-wire" />
+                        <line x1="140" y1="65" x2="215" y2="65" class="lad-wire" />
+                        <line x1="255" y1="65" x2="330" y2="65" class="lad-wire" />
+                        <line x1="370" y1="65" x2="480" y2="65" class="lad-wire" />
+                        <line x1="525" y1="65" x2="605" y2="65" class="lad-wire" />
+                        <polyline points="65,65 65,120 100,120" class="lad-wire" />
+                        <polyline points="140,120 175,120 175,65" class="lad-wire" />
+
+                        <rect id="dr-x0-hl" x="85" y="51" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="dr-y0hold-hl" x="85" y="106" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="dr-x2nc-hl" x="200" y="51" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-y1nc-hl" x="315" y="51" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-y0-hl" x="465" y="51" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="120" y="38" class="lad-label">X0 (Sensor)</text>
+                        <line x1="100" y1="47" x2="100" y2="83" class="lad-symbol" />
+                        <line x1="140" y1="47" x2="140" y2="83" class="lad-symbol" />
+
+                        <text x="120" y="101" class="lad-sub">Y0</text>
+                        <line x1="100" y1="104" x2="100" y2="136" class="lad-symbol" />
+                        <line x1="140" y1="104" x2="140" y2="136" class="lad-symbol" />
+
+                        <text x="235" y="38" class="lad-label">X2 (NC)</text>
+                        <line x1="215" y1="47" x2="215" y2="83" class="lad-symbol" />
+                        <line x1="255" y1="47" x2="255" y2="83" class="lad-symbol" />
+                        <line x1="223" y1="85" x2="247" y2="45" class="lad-symbol" />
+
+                        <text x="350" y="38" class="lad-label">Y1 (NC)</text>
+                        <line x1="330" y1="47" x2="330" y2="83" class="lad-symbol" />
+                        <line x1="370" y1="47" x2="370" y2="83" class="lad-symbol" />
+                        <line x1="338" y1="85" x2="362" y2="45" class="lad-symbol" />
+
+                        <text x="502" y="38" class="lad-label">Y0 (Open)</text>
+                        <path d="M 488 47 A 20 20 0 0 0 488 83" class="lad-symbol" />
+                        <path d="M 516 47 A 20 20 0 0 1 516 83" class="lad-symbol" />
+
+                        <!-- RUNG 2: X2 NO -> X0 NC -> TMR T0 K70 -->
+                        <line x1="35" y1="190" x2="120" y2="190" class="lad-wire" />
+                        <line x1="160" y1="190" x2="255" y2="190" class="lad-wire" />
+                        <line x1="295" y1="190" x2="415" y2="190" class="lad-wire" />
+                        <line x1="560" y1="190" x2="605" y2="190" class="lad-wire" />
+
+                        <rect id="dr-x2no-hl" x="105" y="176" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="dr-x0nc1-hl" x="240" y="176" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-t0-box" x="415" y="164" width="145" height="52" rx="8" class="lad-box" />
+
+                        <text x="140" y="163" class="lad-label">X2 (Open LS)</text>
+                        <line x1="120" y1="172" x2="120" y2="208" class="lad-symbol" />
+                        <line x1="160" y1="172" x2="160" y2="208" class="lad-symbol" />
+
+                        <text x="275" y="163" class="lad-label">X0 (NC)</text>
+                        <line x1="255" y1="172" x2="255" y2="208" class="lad-symbol" />
+                        <line x1="295" y1="172" x2="295" y2="208" class="lad-symbol" />
+                        <line x1="263" y1="210" x2="287" y2="170" class="lad-symbol" />
+
+                        <text x="487" y="186" class="lad-label">TMR T0 K70</text>
+                        <text id="dr-t0-svg" x="487" y="205" class="lad-sub">0.0 s / 7.0 s</text>
+
+                        <!-- RUNG 3: T0 / Hold Y1 -> X0 NC -> X1 NC -> Y0 NC -> Y1 (Closing Motor) -->
+                        <line x1="35" y1="280" x2="95" y2="280" class="lad-wire" />
+                        <line x1="135" y1="280" x2="195" y2="280" class="lad-wire" />
+                        <line x1="235" y1="280" x2="295" y2="280" class="lad-wire" />
+                        <line x1="335" y1="280" x2="395" y2="280" class="lad-wire" />
+                        <line x1="435" y1="280" x2="500" y2="280" class="lad-wire" />
+                        <line x1="545" y1="280" x2="605" y2="280" class="lad-wire" />
+                        <polyline points="62,280 62,335 95,335" class="lad-wire" />
+                        <polyline points="135,335 168,335 168,280" class="lad-wire" />
+
+                        <rect id="dr-t0no-hl" x="80" y="266" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="dr-y1hold-hl" x="80" y="321" width="70" height="28" rx="3" class="lad-highlight" />
+                        <rect id="dr-x0nc2-hl" x="180" y="266" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-x1nc-hl" x="280" y="266" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-y0nc-hl" x="380" y="266" width="70" height="28" rx="3" class="lad-highlight active" />
+                        <rect id="dr-y1-hl" x="485" y="266" width="75" height="28" rx="3" class="lad-highlight" />
+
+                        <text x="115" y="253" class="lad-label">T0</text>
+                        <line x1="95" y1="262" x2="95" y2="298" class="lad-symbol" />
+                        <line x1="135" y1="262" x2="135" y2="298" class="lad-symbol" />
+
+                        <text x="115" y="316" class="lad-sub">Y1</text>
+                        <line x1="95" y1="319" x2="95" y2="351" class="lad-symbol" />
+                        <line x1="135" y1="319" x2="135" y2="351" class="lad-symbol" />
+
+                        <text x="215" y="253" class="lad-label">X0 (NC)</text>
+                        <line x1="195" y1="262" x2="195" y2="298" class="lad-symbol" />
+                        <line x1="235" y1="262" x2="235" y2="298" class="lad-symbol" />
+                        <line x1="203" y1="300" x2="227" y2="260" class="lad-symbol" />
+
+                        <text x="315" y="253" class="lad-label">X1 (Close LS)</text>
+                        <line x1="295" y1="262" x2="295" y2="298" class="lad-symbol" />
+                        <line x1="335" y1="262" x2="335" y2="298" class="lad-symbol" />
+                        <line x1="303" y1="300" x2="327" y2="260" class="lad-symbol" />
+
+                        <text x="415" y="253" class="lad-label">Y0 (NC)</text>
+                        <line x1="395" y1="262" x2="395" y2="298" class="lad-symbol" />
+                        <line x1="435" y1="262" x2="435" y2="298" class="lad-symbol" />
+                        <line x1="403" y1="300" x2="427" y2="260" class="lad-symbol" />
+
+                        <text x="522" y="253" class="lad-label">Y1 (Close)</text>
+                        <path d="M 508 262 A 20 20 0 0 0 508 298" class="lad-symbol" />
+                        <path d="M 536 262 A 20 20 0 0 1 536 298" class="lad-symbol" />
+                    </svg>
+                </div>
+
+                <p class="sim-legend">Pehle <strong>PERSON DETECTED (X0)</strong> dabao, phir <strong>OPEN LIMIT (X2)</strong> dabao (7s timer chalega aur Y1 auto ON hoga), phir <strong>CLOSE LIMIT (X1)</strong> dabao.</p>
+            </section>
+
+            <aside class="sim-card">
+                <h2>How This Logic Works</h2>
+                <ol class="sim-explain">
+                    <li>When someone enters the sensor field (<strong>X0</strong>), Opening Motor (<strong>Y0</strong>) turns ON and latches.</li>
+                    <li>When the door reaches the <strong>Opening Limit Switch (X2)</strong>, X2 NC opens to stop Y0.</li>
+                    <li>With X2 ON and X0 OFF, timer <strong>T0 (K70 = 7.0 s)</strong> counts down.</li>
+                    <li>After 7.0 seconds, T0 closes to start the <strong>Closing Motor (Y1)</strong>.</li>
+                    <li>When the door reaches the <strong>Closing Limit Switch (X1)</strong>, X1 NC opens to stop Y1.</li>
+                </ol>
+                <div class="sim-note"><strong>Safety feature:</strong> If a person triggers X0 while the door is closing, Y1 immediately stops and Y0 re-opens the door.</div>
+                <a class="sim-back" href="index.html">← Back to PLC NEXUS</a>
+            </aside>
+        </div>
+    </main>
+    <script src="simulator.js"></script>
+</body>
+</html>

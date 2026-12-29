@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bottle Counting System | PLC Nexus</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav>
+            <div class="logo">PLC <span>NEXUS</span></div>
+
+            <ul>
+                <li><a href="index.html#home">Home</a></li>
+                <li><a href="index.html#about">About</a></li>
+                <li><a href="index.html#projects">Projects</a></li>
+                <li><a href="index.html#tutorials">Tutorials</a></li>
+                <li><a href="index.html#quiz">PLC Quiz</a></li>
+                <li><a href="simulator.html">Simulator</a></li>
+                <li><a href="index.html#contact">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Project Details -->
+    <section class="project-detail">
+
+        <h1>Automatic Bottle Counting System</h1>
+
+        <!-- Introduction -->
+        <h2>Project Introduction</h2>
+
+        <p>
+            This project uses PLC Ladder Logic to automatically
+            count bottles moving on a conveyor belt.
+            The conveyor stops automatically when the preset
+            bottle count reaches 10.
+        </p>
+
+        <!-- Features -->
+        <h2>Project Features</h2>
+
+        <ul>
+            <li>Start and Stop control</li>
+            <li>Automatic bottle detection</li>
+            <li>Real-time bottle counting</li>
+            <li>Preset counting value: K10</li>
+            <li>Automatic conveyor stopping</li>
+            <li>Hooter indication for 3 seconds</li>
+        </ul>
+
+        <!-- Working Principle -->
+        <h2>Working Principle</h2>
+
+        <p>
+            When the Start button is pressed, the conveyor motor
+            starts running. A sensor detects each bottle and
+            sends a signal to the PLC. The PLC counts every bottle.
+            When the count reaches 10, the conveyor stops and
+            the hooter turns ON for 3 seconds.
+        </p>
+
+        <!-- PLC Inputs -->
+        <h2>PLC Inputs & Outputs</h2>
+
+        <h3>Digital Inputs</h3>
+
+        <table class="io-table">
+
+            <tr>
+                <th>Address</th>
+                <th>Device</th>
+                <th>Description</th>
+            </tr>
+
+            <tr>
+                <td>X0</td>
+                <td>START</td>
+                <td>Starts the conveyor system</td>
+            </tr>
+
+            <tr>
+                <td>X1</td>
+                <td>STOP</td>
+                <td>Stops the conveyor system</td>
+            </tr>
+
+            <tr>
+                <td>X2</td>
+                <td>Bottle Sensor</td>
+                <td>Detects bottles on conveyor</td>
+            </tr>
+
+        </table>
+
+        <!-- PLC Outputs -->
+        <h3>Digital Outputs</h3>
+
+        <table class="io-table">
+
+            <tr>
+                <th>Address</th>
+                <th>Device</th>
+                <th>Description</th>
+            </tr>
+
+            <tr>
+                <td>Y0</td>
+                <td>Conveyor Motor</td>
+                <td>Controls conveyor movement</td>
+            </tr>
+
+            <tr>
+                <td>Y1</td>
+                <td>Hooter</td>
+                <td>Alarm indication for 3 seconds</td>
+            </tr>
+
+            <tr>
+                <td>Y3</td>
+                <td>Running Indicator</td>
+                <td>Indicates system running</td>
+            </tr>
+
+            <tr>
+                <td>Y4</td>
+                <td>Stop Indicator</td>
+                <td>Indicates system stopped</td>
+            </tr>
+
+        </table>
+
+        <!-- Internal Devices -->
+        <h2>PLC Internal Devices</h2>
+
+        <table class="io-table">
+
+            <tr>
+                <th>Address</th>
+                <th>Device</th>
+                <th>Description</th>
+            </tr>
+
+            <tr>
+                <td>M0</td>
+                <td>Internal Relay</td>
+                <td>Machine running memory</td>
+            </tr>
+
+            <tr>
+                <td>C0</td>
+                <td>Counter</td>
+                <td>Counts bottles up to K10</td>
+            </tr>
+
+            <tr>
+                <td>T0</td>
+                <td>Timer</td>
+                <td>Hooter timing using K30</td>
+            </tr>
+
+        </table>
+
+        <!-- PLC Program -->
+        <h2>PLC Ladder Logic Program</h2>
+
+        <p>
+            The following images show the Mitsubishi PLC
+            Ladder Logic program used in this project.
+        </p>
+
+        <div class="program-gallery">
+
+            <img src="images/bottle-counting-1.webp"
+                 alt="Bottle Counting PLC Ladder Logic Part 1">
+
+            <img src="images/bottle-counting-2.png"
+                 alt="Bottle Counting PLC Ladder Logic Part 2">
+
+        </div>
+
+        <!-- Back Button -->
+        <a href="index.html#projects" class="btn">
+            Back to Projects
+        </a>
+
+    </section>
+
+</body>
+</html>
